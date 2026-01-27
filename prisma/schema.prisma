@@ -1,0 +1,34 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Boat {
+  id      Int      @id @default(autoincrement())
+  name    String
+  serialNumber String
+  type    String?
+  status  String   @default("AVAILABLE") // "AVAILABLE", "CHECKED_OUT"
+  imageUrl String?
+  active  Boolean  @default(true)
+  rentals Rental[]
+}
+
+model Rental {
+  id             Int       @id @default(autoincrement())
+  boat           Boat      @relation(fields: [boatId], references: [id])
+  boatId         Int
+  customerName   String
+  customerPhone  String?
+  startTime      DateTime  @default(now())
+  expectedReturn DateTime?
+  endTime        DateTime?
+  preCheckNotes  String?
+  postCheckNotes String?
+  signature      String?
+  checkinImage   String?
+}
