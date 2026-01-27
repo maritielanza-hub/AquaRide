@@ -31,6 +31,7 @@ export default function CheckoutPage() {
     )
     const [submitting, setSubmitting] = useState(false)
     const [loading, setLoading] = useState(true)
+    const [error, setError] = useState<string | null>(null)
     const [hasInitialed, setHasInitialed] = useState(false)
 
     useEffect(() => {
@@ -49,11 +50,20 @@ export default function CheckoutPage() {
         async function fetchBoat() {
             try {
                 const res = await fetch('/api/boats')
+                if (!res.ok) {
+                    throw new Error(`Failed to fetch boat: ${res.statusText}`)
+                }
                 const boats = await res.json()
-                const found = boats.find((b: any) => b.id === Number(boatId))
-                setBoat(found)
+                if (Array.isArray(boats)) {
+                    const found = boats.find((b: any) => b.id === Number(boatId))
+                    setBoat(found)
+                    setError(null)
+                } else {
+                    throw new Error('Received invalid data format from server')
+                }
             } catch (error) {
                 console.error('Error fetching boat:', error)
+                setError(error instanceof Error ? error.message : 'An unknown error occurred')
             } finally {
                 setLoading(false)
             }
@@ -196,6 +206,22 @@ export default function CheckoutPage() {
     }
 
     if (loading) return <main><p>Loading boat details...</p></main>
+
+    if (error) {
+        return (
+            <main>
+                <Link href="/" className="back-link">
+                    ← Back to Fleet
+                </Link>
+                <div className="card" style={{ border: '1px solid var(--status-busy)', padding: '2rem', textAlign: 'center', marginTop: '1rem' }}>
+                    <h3 style={{ marginBottom: '0.5rem' }}>Connection Error</h3>
+                    <p style={{ color: 'var(--text-secondary)', marginBottom: '1.5rem' }}>{error}</p>
+                    <button onClick={() => window.location.reload()} className="btn btn-primary">Try Again</button>
+                </div>
+            </main>
+        )
+    }
+
     if (!boat) return <main><p>Boat not found</p></main>
 
     return (

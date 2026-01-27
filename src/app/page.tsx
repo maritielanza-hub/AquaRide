@@ -27,6 +27,7 @@ type SortOption = 'name' | 'status'
 export default function Dashboard() {
   const [boats, setBoats] = useState<Boat[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const [sortBy, setSortBy] = useState<SortOption>('name')
 
   useEffect(() => {
@@ -36,10 +37,19 @@ export default function Dashboard() {
   const fetchBoats = async () => {
     try {
       const res = await fetch('/api/boats')
+      if (!res.ok) {
+        throw new Error(`Failed to fetch boats: ${res.statusText}`)
+      }
       const data = await res.json()
-      setBoats(data)
+      if (Array.isArray(data)) {
+        setBoats(data)
+        setError(null)
+      } else {
+        throw new Error('Received invalid data format from server')
+      }
     } catch (error) {
       console.error('Failed to fetch boats:', error)
+      setError(error instanceof Error ? error.message : 'An unknown error occurred')
     } finally {
       setLoading(false)
     }
@@ -57,6 +67,19 @@ export default function Dashboard() {
 
   if (loading) {
     return <main><p style={{ textAlign: 'center', marginTop: '2rem' }}>Loading boats...</p></main>
+  }
+
+  if (error) {
+    return (
+      <main>
+        <div className="card" style={{ border: '1px solid var(--status-busy)', padding: '2rem', textAlign: 'center' }}>
+          <span className="material-icons" style={{ fontSize: '3rem', color: 'var(--status-busy)', marginBottom: '1rem' }}>error_outline</span>
+          <h3 style={{ marginBottom: '0.5rem' }}>Connection Error</h3>
+          <p style={{ color: 'var(--text-secondary)', marginBottom: '1.5rem' }}>{error}</p>
+          <button onClick={fetchBoats} className="btn btn-primary">Try Again</button>
+        </div>
+      </main>
+    )
   }
 
   return (

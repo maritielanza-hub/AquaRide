@@ -21,6 +21,7 @@ export default function ManageBoats() {
     const [editingBoatId, setEditingBoatId] = useState<number | null>(null)
     const [showInactive, setShowInactive] = useState(false)
     const [loading, setLoading] = useState(true)
+    const [error, setError] = useState<string | null>(null)
     const [submitting, setSubmitting] = useState(false)
 
     useEffect(() => {
@@ -30,10 +31,19 @@ export default function ManageBoats() {
     const fetchBoats = async () => {
         try {
             const res = await fetch('/api/boats?all=true')
+            if (!res.ok) {
+                throw new Error(`Failed to fetch boats: ${res.statusText}`)
+            }
             const data = await res.json()
-            setBoats(data)
+            if (Array.isArray(data)) {
+                setBoats(data)
+                setError(null)
+            } else {
+                throw new Error('Received invalid data format from server')
+            }
         } catch (error) {
             console.error('Failed to fetch boats:', error)
+            setError(error instanceof Error ? error.message : 'An unknown error occurred')
         } finally {
             setLoading(false)
         }
@@ -140,6 +150,22 @@ export default function ManageBoats() {
 
     if (loading) {
         return <main><p style={{ textAlign: 'center', marginTop: '2rem' }}>Loading fleet data...</p></main>
+    }
+
+    if (error) {
+        return (
+            <main>
+                <Link href="/" className="back-link">
+                    ← Back to Fleet
+                </Link>
+                <div className="card" style={{ border: '1px solid var(--status-busy)', padding: '2rem', textAlign: 'center', marginTop: '1rem' }}>
+                    <span className="material-icons" style={{ fontSize: '3rem', color: 'var(--status-busy)', marginBottom: '1rem' }}>error_outline</span>
+                    <h3 style={{ marginBottom: '0.5rem' }}>Connection Error</h3>
+                    <p style={{ color: 'var(--text-secondary)', marginBottom: '1.5rem' }}>{error}</p>
+                    <button onClick={fetchBoats} className="btn btn-primary">Try Again</button>
+                </div>
+            </main>
+        )
     }
 
     const sortedBoats = [...boats].sort((a, b) => a.name.localeCompare(b.name))
